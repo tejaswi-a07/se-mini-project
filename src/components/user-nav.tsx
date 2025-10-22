@@ -2,6 +2,7 @@
 'use client';
 
 import Link from "next/link"
+import { useRouter } from "next/navigation";
 import {
   Avatar,
   AvatarFallback,
@@ -24,9 +25,11 @@ import { signOut } from "firebase/auth";
 export function UserNav() {
   const { user } = useUser();
   const auth = useAuth();
+  const router = useRouter();
 
-  const handleLogout = () => {
-    signOut(auth);
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
   }
 
   if (!user) {
