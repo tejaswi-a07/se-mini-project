@@ -32,6 +32,10 @@ export default function DashboardPage() {
     setIsDialogOpen(false); // Close the dialog
   };
 
+  const handleProjectDelete = (projectId: string) => {
+    setProjects(prevProjects => prevProjects.filter(p => p.id !== projectId));
+  };
+
   const filteredProjects = useMemo(() => {
     if (!searchQuery) {
       return projects;
@@ -84,7 +88,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {filteredProjects.map((project) => (
-          <ProjectCard key={project.id} project={project} />
+          <ProjectCard key={project.id} project={project} onProjectDelete={handleProjectDelete} />
         ))}
       </div>
     </div>
