@@ -1,6 +1,8 @@
+
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useOptimistic } from 'react';
+import { useFormStatus } from 'react-dom';
 import {
   Card,
   CardContent,
@@ -40,7 +42,7 @@ function SubmitButton() {
 }
 
 export default function CopilotClient() {
-  const [state, formAction] = useFormState(runStandupAnalysis, initialState);
+  const [state, formAction] = useActionState(runStandupAnalysis, initialState);
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
