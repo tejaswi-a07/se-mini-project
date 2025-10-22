@@ -53,8 +53,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
               <DropdownMenuItem asChild>
                 <Link href={`/project/${project.id}`}>View Project</Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>Settings</DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+              <DropdownMenuItem disabled>Settings</DropdownMenuItem>
+              <DropdownMenuItem disabled className="text-destructive">Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
