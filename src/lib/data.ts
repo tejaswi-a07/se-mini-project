@@ -61,3 +61,19 @@ export const projects: Project[] = [
     progress: 15,
   },
 ];
+
+export const taskStatusData = [
+  { status: 'To Do', tasks: 25 },
+  { status: 'In Progress', tasks: 45 },
+  { status: 'Blocked', tasks: 10 },
+  { status: 'In Review', tasks: 15 },
+  { status: 'Done', tasks: 80 },
+];
+
+export const teamVelocityData = [
+    { sprint: 'Sprint 1', velocity: 20 },
+    { sprint: 'Sprint 2', velocity: 25 },
+    { sprint: 'Sprint 3', velocity: 22 },
+    { sprint: 'Sprint 4', velocity: 30 },
+    { sprint: 'Sprint 5', velocity: 28 },
+];
