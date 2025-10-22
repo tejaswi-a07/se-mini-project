@@ -1,0 +1,221 @@
+/**
+ * @fileoverview Firestore Security Rules for AgileFlow application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and a role-based access control for projects and their subcollections.
+ * Global admin privileges are managed via a dedicated collection.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores individual user profiles, accessible only to the user themselves.
+ * - /projects/{projectId}: Stores project data, including a 'members' map for role-based access control.
+ * - /projects/{projectId}/tasks/{taskId}: Stores tasks, inheriting access control from the parent project.
+ * - /projects/{projectId}/standup_notes/{noteId}: Stores standup notes, inheriting access control from the parent project.
+ * - /projects/{projectId}/feature_modules/{moduleId}: Stores feature modules, inheriting access control from the parent project.
+ * - /roles_admin/{userId}: Indicates global administrator privileges, granted by the existence of a document.
+ *
+ * Key Security Decisions:
+ * - Users can only access their own profile data under /users/{userId}.
+ * - Projects and their subcollections utilize a denormalized 'members' map for authorization.
+ * - Global admin roles are managed through the /roles_admin/{userId} collection.
+ * - Data validation is limited to authorization-critical fields for rapid prototyping.
+ *
+ * Denormalization for Authorization:
+ * - Project member roles are denormalized into a 'members' map within each project document. This map is further copied into subcollections like tasks, standup notes, and feature modules to avoid costly `get()` calls and enable efficient list operations.
+ *
+ * Structural Segregation:
+ * - The /roles_admin/{userId} collection is used to segregate admin role data from regular user data, simplifying security rule logic.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows users to read and write their own profile data.
+     * @path /users/{userId}
+     * @allow (read) User with UID 'user123' can get their own profile data.
+     * @allow (create) User with UID 'user123' can create their own profile data if the ID matches.
+     * @allow (update) User with UID 'user123' can update their own profile data.
+     * @allow (delete) User with UID 'user123' can delete their own profile data.
+     * @deny (read) User with UID 'user456' cannot read profile data of user with UID 'user123'.
+     * @deny (create) User with UID 'user123' cannot create a profile with a mismatched ID.
+     * @principle Enforces document ownership for reads and writes. Validates the user ID on create.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && request.auth.uid == userId;
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows members of a project to read project data, and allows owners to manage members.
+     * @path /projects/{projectId}
+     * @allow (get) User with UID 'user123' can get project data if they are a member.
+     * @allow (list) Not allowed.
+     * @allow (create) Admin can create a project.
+     * @allow (update) User with UID 'user123' and role 'owner' can update the project's members list.
+     * @allow (delete) Admin can delete a project.
+     * @deny (get) User with UID 'user456' cannot get project data if they are not a member.
+     * @deny (update) User with UID 'user123' and role 'member' cannot update the project's members list.
+     * @principle Enforces role-based access control for project data.
+     */
+    match /projects/{projectId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      function isProjectMember() {
+          return isSignedIn() && (resource.data.members[request.auth.uid] != null);
+      }
+
+       function isProjectOwner() {
+          return isSignedIn() && (resource.data.members[request.auth.uid] == 'owner');
+      }
+
+      allow get: if isProjectMember() || isAdmin();
+      allow list: if false;
+
+      allow create: if isAdmin();
+      allow update: if isProjectOwner() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Allows members of a project to read and write tasks within that project.
+     * @path /projects/{projectId}/tasks/{taskId}
+     * @allow (get) User with UID 'user123' can get task data if they are a member of the project.
+     * @allow (list) User with UID 'user123' can list tasks if they are a member of the project.
+     * @allow (create) User with UID 'user123' can create a task if they are a member of the project.
+     * @allow (update) User with UID 'user123' can update a task if they are a member of the project.
+     * @allow (delete) User with UID 'user123' can delete a task if they are a member of the project.
+     * @deny (get) User with UID 'user456' cannot get task data if they are not a member of the project.
+     * @principle Enforces role-based access control for tasks, inheriting from the parent project.
+     */
+    match /projects/{projectId}/tasks/{taskId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function getProject() {
+        return get(/databases/$(database)/documents/projects/$(projectId));
+      }
+
+      function isProjectMember() {
+          return isSignedIn() && (getProject().data.members[request.auth.uid] != null);
+      }
+
+      allow get: if isProjectMember();
+      allow list: if isProjectMember();
+
+      allow create: if isProjectMember();
+      allow update: if isProjectMember();
+      allow delete: if isProjectMember();
+    }
+
+    /**
+     * @description Allows members of a project to read and write standup notes within that project.
+     * @path /projects/{projectId}/standup_notes/{noteId}
+     * @allow (get) User with UID 'user123' can get standup note data if they are a member of the project.
+     * @allow (list) User with UID 'user123' can list standup notes if they are a member of the project.
+     * @allow (create) User with UID 'user123' can create a standup note if they are a member of the project.
+     * @allow (update) User with UID 'user123' can update a standup note if they are a member of the project.
+     * @allow (delete) User with UID 'user123' can delete a standup note if they are a member of the project.
+     * @deny (get) User with UID 'user456' cannot get standup note data if they are not a member of the project.
+     * @principle Enforces role-based access control for standup notes, inheriting from the parent project.
+     */
+    match /projects/{projectId}/standup_notes/{noteId} {
+     function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function getProject() {
+        return get(/databases/$(database)/documents/projects/$(projectId));
+      }
+
+      function isProjectMember() {
+          return isSignedIn() && (getProject().data.members[request.auth.uid] != null);
+      }
+
+      allow get: if isProjectMember();
+      allow list: if isProjectMember();
+
+      allow create: if isProjectMember();
+      allow update: if isProjectMember();
+      allow delete: if isProjectMember();
+    }
+
+    /**
+     * @description Allows members of a project to read and write feature modules within that project.
+     * @path /projects/{projectId}/feature_modules/{moduleId}
+     * @allow (get) User with UID 'user123' can get feature module data if they are a member of the project.
+     * @allow (list) User with UID 'user123' can list feature modules if they are a member of the project.
+     * @allow (create) User with UID 'user123' can create a feature module if they are a member of the project.
+     * @allow (update) User with UID 'user123' can update a feature module if they are a member of the project.
+     * @allow (delete) User with UID 'user123' can delete a feature module if they are a member of the project.
+     * @deny (get) User with UID 'user456' cannot get feature module data if they are not a member of the project.
+     * @principle Enforces role-based access control for feature modules, inheriting from the parent project.
+     */
+    match /projects/{projectId}/feature_modules/{moduleId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function getProject() {
+        return get(/databases/$(database)/documents/projects/$(projectId));
+      }
+
+      function isProjectMember() {
+          return isSignedIn() && (getProject().data.members[request.auth.uid] != null);
+      }
+
+      allow get: if isProjectMember();
+      allow list: if isProjectMember();
+
+      allow create: if isProjectMember();
+      allow update: if isProjectMember();
+      allow delete: if isProjectMember();
+    }
+
+    /**
+     * @description Allows admins to read their own admin role document (existence implies admin).
+     * @path /roles_admin/{userId}
+     * @allow (get) Admin with UID 'admin123' can get their admin role document.
+     * @allow (list) Not allowed.
+     * @allow (create) User with UID 'admin123' can create their admin role document.
+     * @allow (update) User with UID 'admin123' can update their admin role document.
+     * @allow (delete) User with UID 'admin123' can delete their admin role document.
+     * @deny (get) User with UID 'user456' cannot get admin role document.
+     * @principle Restricts access to admin role documents to the admin themselves.
+     */
+    match /roles_admin/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

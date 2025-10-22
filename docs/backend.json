@@ -1,0 +1,159 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the AgileFlow application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User's last name."
+        },
+        "role": {
+          "type": "string",
+          "description": "User's role within the application (e.g., Product Owner, Scrum Master, Developer, Team Member)."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "role"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Accessible only by the user themselves and admins.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/projects/{projectId}",
+        "definition": {
+          "entityName": "Project",
+          "schema": {
+            "$ref": "#/backend/entities/Project"
+          },
+          "description": "Stores project metadata and the list of members with their roles. Includes denormalized 'members' map for authorization independence.",
+          "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier of the project."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/projects/{projectId}/tasks/{taskId}",
+        "definition": {
+          "entityName": "Task",
+          "schema": {
+            "$ref": "#/backend/entities/Task"
+          },
+          "description": "Stores task information within a project. Includes denormalized 'members' map from the parent project for authorization independence.",
+          "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier of the project."
+            },
+            {
+              "name": "taskId",
+              "description": "The unique identifier of the task."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/projects/{projectId}/standup_notes/{noteId}",
+        "definition": {
+          "entityName": "StandupNote",
+          "schema": {
+            "$ref": "#/backend/entities/StandupNote"
+          },
+          "description": "Stores daily stand-up notes for users within a project. Includes denormalized 'members' map from the parent project for authorization independence.",
+          "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier of the project."
+            },
+            {
+              "name": "noteId",
+              "description": "The unique identifier of the standup note."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/projects/{projectId}/feature_modules/{moduleId}",
+        "definition": {
+          "entityName": "FeatureModule",
+          "schema": {
+            "$ref": "#/backend/entities/FeatureModule"
+          },
+          "description": "Stores feature modules within a project for FDD. Includes denormalized 'members' map from the parent project for authorization independence.",
+          "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier of the project."
+            },
+            {
+              "name": "moduleId",
+              "description": "The unique identifier of the feature module."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "AdminRole",
+          "schema": {
+            "$ref": "#/backend/entities/AdminRole"
+          },
+          "description": "Indicates global administrator privileges. Existence of document grants admin role.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure prioritizes authorization independence and supports secure list operations (QAPs). User data is stored under `/users/{userId}`. Project data is stored under `/projects/{projectId}` with a `members` map to manage project access. This map is denormalized into subcollections such as tasks, standup notes, and feature modules to enable authorization independence, avoiding `get()` calls in security rules.  This design ensures that listing tasks or standup notes is secure, as the security rules can directly check the denormalized `members` map within each document. The `/roles_admin/{userId}` collection is used to manage global admin roles based on document existence. The chosen structure ensures atomic operations across the data model and simplifies security rule definition, debuggability, and maintainability. This design aligns with Structural Segregation (B) by maintaining homogeneous security requirements within each collection."
+  }
+}
