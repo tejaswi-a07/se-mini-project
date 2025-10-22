@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical } from "lucide-react";
 import type { Project } from "@/lib/data";
+import Link from "next/link";
 
 type ProjectCardProps = {
   project: Project;
@@ -49,7 +50,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>View Project</DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`/project/${project.id}`}>View Project</Link>
+              </DropdownMenuItem>
               <DropdownMenuItem>Settings</DropdownMenuItem>
               <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
             </DropdownMenuContent>
