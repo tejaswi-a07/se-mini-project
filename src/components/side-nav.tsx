@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -9,7 +10,6 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from '@/components/ui/sidebar';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Bot,
   LayoutDashboard,
@@ -90,16 +90,20 @@ export function SideNav() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Help">
-              <LifeBuoy />
-              <span>Help</span>
-            </SidebarMenuButton>
+            <Link href="/help" passHref>
+              <SidebarMenuButton isActive={pathname === '/help'} tooltip="Help">
+                <LifeBuoy />
+                <span>Help</span>
+              </SidebarMenuButton>
+            </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Settings">
-              <Settings />
-              <span>Settings</span>
-            </SidebarMenuButton>
+            <Link href="/settings" passHref>
+                <SidebarMenuButton isActive={pathname === '/settings'} tooltip="Settings">
+                <Settings />
+                <span>Settings</span>
+                </SidebarMenuButton>
+            </Link>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
