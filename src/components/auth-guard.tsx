@@ -17,8 +17,16 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (!isUserLoading && !user && !publicPaths.includes(pathname)) {
+    if (isUserLoading) return; // Don't do anything while loading
+
+    const isPublicPath = publicPaths.includes(pathname);
+
+    if (!user && !isPublicPath) {
+      // If not logged in and not on a public page, redirect to login
       router.push('/login');
+    } else if (user && isPublicPath) {
+      // If logged in and on a public page, redirect to dashboard
+      router.push('/');
     }
   }, [user, isUserLoading, pathname, router]);
   
@@ -30,7 +38,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user && !publicPaths.includes(pathname)) {
+  // If we are redirecting, show a loader
+  if ((!user && !publicPaths.includes(pathname)) || (user && publicPaths.includes(pathname))) {
      return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -38,15 +47,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
   
-  if (user && publicPaths.includes(pathname)) {
-      router.push('/');
-      return (
-        <div className="flex h-screen w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
-      );
-  }
-
   if (publicPaths.includes(pathname)) {
     return <>{children}</>;
   }
