@@ -1,7 +1,10 @@
+"use client";
+
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { ProjectCard } from "@/components/project-card";
-import { projects } from "@/lib/data";
+import { projects as initialProjects, type Project, type User } from "@/lib/data";
 import {
   Dialog,
   DialogContent,
@@ -13,11 +16,25 @@ import {
 import { CreateProjectForm } from "@/components/create-project-form";
 
 export default function DashboardPage() {
+  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const handleProjectCreate = (newProjectData: Omit<Project, 'id' | 'team' | 'progress'>) => {
+    const newProject: Project = {
+      ...newProjectData,
+      id: `proj-${Date.now()}`,
+      team: [], // Mock team for now
+      progress: 0,
+    };
+    setProjects(prevProjects => [newProject, ...prevProjects]);
+    setIsDialogOpen(false); // Close the dialog
+  };
+
   return (
     <div className="container mx-auto">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold font-headline">Projects</h1>
-        <Dialog>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2" />
@@ -31,7 +48,7 @@ export default function DashboardPage() {
                 Fill in the details below to start a new project.
               </DialogDescription>
             </DialogHeader>
-            <CreateProjectForm />
+            <CreateProjectForm onProjectCreate={handleProjectCreate} />
           </DialogContent>
         </Dialog>
       </div>

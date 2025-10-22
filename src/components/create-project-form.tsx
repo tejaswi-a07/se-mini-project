@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -16,27 +15,35 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Loader2 } from "lucide-react";
+import type { Project } from "@/lib/data";
 
-export function CreateProjectForm() {
+type CreateProjectFormProps = {
+  onProjectCreate: (project: Omit<Project, 'id' | 'team' | 'progress'>) => void;
+};
+
+export function CreateProjectForm({ onProjectCreate }: CreateProjectFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSubmitting(true);
+
     const formData = new FormData(event.currentTarget);
-    const projectName = formData.get("name");
+    const newProject = {
+      name: formData.get("name") as string,
+      description: formData.get("description") as string,
+      methodology: formData.get("methodology") as 'Scrum' | 'Kanban' | 'Hybrid',
+    };
 
     // Simulate API call
     setTimeout(() => {
-      console.log("Creating project:", Object.fromEntries(formData));
+      onProjectCreate(newProject);
       toast({
         title: "Project Created!",
-        description: `The project "${projectName}" has been successfully created.`,
+        description: `The project "${newProject.name}" has been successfully created.`,
       });
       setIsSubmitting(false);
-      // Here you would typically close the dialog, which needs state lift up or context.
-      // For now, we just show a toast.
     }, 1000);
   };
 
@@ -64,7 +71,7 @@ export function CreateProjectForm() {
         <Label htmlFor="methodology" className="text-right">
           Methodology
         </Label>
-        <Select name="methodology" required>
+        <Select name="methodology" required defaultValue="Scrum">
           <SelectTrigger className="col-span-3">
             <SelectValue placeholder="Select a methodology" />
           </SelectTrigger>
